@@ -2,8 +2,8 @@
 
 Интерактивный портал документации для REST API кондитерской студийных чизкейков **MaryP's Cheesecake**, построенный по принципу **Docs-as-Code** на базе Docusaurus 3 и связанный с живым облачным бэкендом на FastAPI.
 
-* 🔗 **Живой сервер API (Swagger UI):** https://onrender.com
-* 🔗 **Репозиторий бэкенда (FastAPI):** https://github.com
+* 🔗 **Живой сервер API (Swagger UI):** https://mpc-api-server.onrender.com
+* 🔗 **Репозиторий бэкенда (FastAPI):** https://github.com/petro-m220/mpc-api-server.git
 * 🔗 **Портал документации (Vercel):** *(вставьте ссылку после деплоя на Vercel)*
 
 ---
