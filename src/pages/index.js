@@ -9,19 +9,19 @@ import styles from './index.module.css';
 // Список разделов для главной страницы — здесь можно менять названия, описания и ссылки
 const SectionsList = [
   {
-    title: '🚀 Базовые адреса сред, авторизация по токену и первый запрос к каталогу чизкейков за 2 минуты',
+    title: 'Базовые адреса сред, авторизация по токену и первый запрос к каталогу чизкейков за 2 минуты',
     description: 'Страница с разделами.',
     link: '/docs/category/руководства-и-сценарии',
     buttonText: 'Перейти к разделам',
   },
   {
-    title: '🛠️ Примеры интеграции на Python и TypeScript, импорт в Postman и словарь терминов MPC API',
+    title: 'Примеры интеграции на Python и TypeScript, импорт в Postman и словарь терминов MPC API',
     description: 'Страница с разделами.',
     link: '/docs/category/инструменты-и-справочники',
     buttonText: 'Перейти к разделам',
   },
   {
-    title: '⚡ Интерактивная документация эндпоинтов: витрина десертов, оформление и отслеживание заказов',
+    title: 'Интерактивная документация эндпоинтов: витрина десертов, оформление и отслеживание заказов',
     description: 'Интерактивная спецификация OpenAPI с примерами запросов, ответов и возможностью протестировать методы.',
     link: '/docs/api/maryps-cheesecake-api-mpc',
     buttonText: 'Перейти к API',
@@ -68,7 +68,7 @@ export default function Home() {
   return (
     <Layout
       title={`Главная | ${siteConfig.title}`}
-      description="Документация по проекту Document Management API">
+      description="Документация по проекту MaryP's Cheesecake API (MPC) — REST API кондитерской студийных чизкейков">
       <HomepageHeader />
       <main className={styles.mainSection}>
         <div className="container">
