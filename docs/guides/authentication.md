@@ -34,7 +34,7 @@ Authorization: Bearer mpc_test_cheesecake_2026
 ```python
 import requests
 
-url = "https://onrender.com"
+url = "https://mpc-api-server.onrender.com"
 headers = {
     "Authorization": "Bearer mpc_test_cheesecake_2026",
     "Accept": "application/json"

@@ -24,7 +24,7 @@ from mpc_sdk import CheesecakeClient, MPCError
 
 client = CheesecakeClient(
     api_key="mpc_test_cheesecake_2026",
-    base_url="https://onrender.com"
+    base_url="  https://mpc-api-server.onrender.com"
 )
 
 try:
@@ -43,7 +43,7 @@ import { CheesecakeClient } from '@maryp-cheesecake/sdk';
 
 const client = new CheesecakeClient({
   apiKey: 'mpc_test_cheesecake_2026',
-  baseUrl: 'https://onrender.com',
+  baseUrl: 'https://mpc-api-server.onrender.com',
 });
 
 async function checkOrder() {
@@ -61,9 +61,9 @@ checkOrder();
 Поскольку сервер **MPC API** работает на базе FastAPI, он автоматически отдает актуальную OpenAPI-спецификацию по прямой ссылке:
 
 1. Откройте **Postman** и нажмите **Import** в левом верхнем углу.
-2. Вставьте ссылку на спецификацию вашего облачного сервера:
+2. Вставьте ссылку на спецификацию облачного сервера:
    ```text
-   https://onrender.com
+   https://mpc-api-server.onrender.com/openapi.json
    ```
 3. Postman автоматически создаст коллекцию со всеми 5 методами и примерами тел запросов.
 4. На вкладке **Authorization** всей коллекции выберите тип `Bearer Token` и вставьте `mpc_test_cheesecake_2026`.

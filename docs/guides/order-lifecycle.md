@@ -27,7 +27,7 @@ description: Пошаговое руководство по созданию з�
 :::
 
 ```bash
-curl -X POST "https://onrender.com" \
+curl -X POST "https://mpc-api-server.onrender.com" \
   -H "Authorization: Bearer mpc_test_cheesecake_2026" \
   -H "Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000" \
   -H "Content-Type: application/json" \
@@ -46,7 +46,7 @@ curl -X POST "https://onrender.com" \
 Чтобы узнать, на каком этапе приготовления находится десерт, выполните `GET`-запрос к `/v1/orders/{order_id}`:
 
 ```bash
-curl -X GET "https://onrender.com" \
+curl -X GET "https://mpc-api-server.onrender.com" \
   -H "Authorization: Bearer mpc_test_cheesecake_2026"
 ```
 
@@ -59,7 +59,7 @@ curl -X GET "https://onrender.com" \
 Если клиент передумал до того, как кондитер приступил к выпечке, отправьте `POST`-запрос на `/v1/orders/{order_id}/cancel`:
 
 ```bash
-curl -X POST "https://onrender.com" \
+curl -X POST "https://mpc-api-server.onrender.com" \
   -H "Authorization: Bearer mpc_test_cheesecake_2026"
 ```
 

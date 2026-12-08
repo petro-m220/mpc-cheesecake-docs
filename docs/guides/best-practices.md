@@ -16,7 +16,7 @@ description: Рекомендации по работе с пагинацией 
 * **`offset`** — смещение от начала каталога (по умолчанию `0`).
 
 ```bash
-curl -X GET "https://onrender.com" \
+curl -X GET "https://mpc-api-server.onrender.com" \
   -H "Authorization: Bearer mpc_test_cheesecake_2026"
 ```
 
@@ -27,7 +27,7 @@ curl -X GET "https://onrender.com" \
 Чтобы безопасно повторить запрос без риска заказать два одинаковых чизкейка, передавайте в заголовке уникальный ключ **`Idempotency-Key`** (в формате UUID):
 
 ```bash
-curl -X POST "https://onrender.com" \
+curl -X POST "https://mpc-api-server.onrender.com" \
   -H "Authorization: Bearer mpc_test_cheesecake_2026" \
   -H "Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000" \
   -H "Content-Type: application/json" \
