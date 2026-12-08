@@ -1,0 +1,330 @@
+openapi: 3.0.3
+info:
+  title: DocFlow Management API
+  version: 1.0.0
+  description: |
+    REST API для автоматизации электронного документооборота и подписания документов с контрагентами.
+
+    ## API Quick Reference (Обзор эндпоинтов)
+
+    | Метод | Эндпоинт | Назначение | Требуемый Scope |
+    | :--- | :--- | :--- | :--- |
+    | `GET` | `/documents` | Получить список документов с пагинацией и фильтрацией | `documents:read` |
+    | `POST` | `/documents` | Загрузить новый документ (создание черновика) | `documents:write` |
+    | `GET` | `/documents/{document_id}` | Получить детальную информацию о документе | `documents:read` |
+    | `POST` | `/documents/{document_id}/sign` | Подписать документ электронной подписью | `documents:write` |
+
+servers:
+  - url: https://example.com
+    description: Тестовая среда (Sandbox)
+  - url: https://example.com
+    description: Боевая среда (Production)
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Документы
+    description: Операции с электронными документами и их статусами
+
+paths:
+  /documents:
+    get:
+      tags: [Документы]
+      summary: Получить список документов
+      description: Возвращает постраничный список документов организации с возможностью фильтрации по статусу.
+      operationId: listDocuments
+      parameters:
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/OffsetParam'
+        - name: status
+          in: query
+          description: Фильтр по текущему статусу документа
+          required: false
+          schema:
+            $ref: '#/components/schemas/DocumentStatus'
+      responses:
+        '200':
+          description: Список документов успешно получен
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, pagination]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Document'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+    post:
+      tags: [Документы]
+      summary: Создать новый документ
+      description: Регистрирует новый документ в системе в статусе `draft` (черновик).
+      operationId: createDocument
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Уникальный UUID запроса для защиты от дублирования при сетевых сбоях
+          required: false
+          schema:
+            type: string
+            format: uuid
+            example: "550e8400-e29b-41d4-a716-446655440000"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDocumentRequest'
+      responses:
+        '201':
+          description: Документ успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /documents/{document_id}:
+    get:
+      tags: [Документы]
+      summary: Получить документ по ID
+      description: Возвращает метаданные, текущий статус и участников подписания конкретного документа.
+      operationId: getDocumentById
+      parameters:
+        - $ref: '#/components/parameters/DocumentIdParam'
+      responses:
+        '200':
+          description: Информация о документе
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+              examples:
+                signed_doc:
+                  summary: Подписанный документ
+                  value:
+                    id: "doc_01H9X8Y7Z6"
+                    title: "Договор оказания услуг №142"
+                    status: "signed"
+                    partner_inn: "7707083893"
+                    created_at: "2026-12-01T10:15:00Z"
+                    signed_at: "2026-12-01T14:20:00Z"
+                pending_doc:
+                  summary: Ожидает подписи контрагента
+                  value:
+                    id: "doc_01H9X8Y7Z9"
+                    title: "Акт выполненных работ №18"
+                    status: "pending_signature"
+                    partner_inn: "7736207543"
+                    created_at: "2026-12-02T06:30:00Z"
+                    signed_at: null
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /documents/{document_id}/sign:
+    post:
+      tags: [Документы]
+      summary: Подписать документ
+      description: |
+        Подписывает документ со стороны вашей организации и переводит его в статус `signed` (если контрагент уже подписал) или `pending_signature`.
+      operationId: signDocument
+      parameters:
+        - $ref: '#/components/parameters/DocumentIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [certificate_thumbprint]
+              properties:
+                certificate_thumbprint:
+                  type: string
+                  description: Отпечаток сертификата электронной подписи (SHA-1)
+                  example: "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+      responses:
+        '200':
+          description: Документ успешно подписан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: Конфликт состояний — документ уже подписан или аннулирован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: "ERR_DOCUMENT_ALREADY_SIGNED"
+                  message: "Невозможно подписать документ в статусе signed."
+                  request_id: "req_7f8e9d0c1b2a"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Персональный API-ключ в формате `Bearer df_test_...`
+
+  parameters:
+    DocumentIdParam:
+      name: document_id
+      in: path
+      required: true
+      description: Уникальный идентификатор документа
+      schema:
+        type: string
+        example: "doc_01H9X8Y7Z6"
+    LimitParam:
+      name: limit
+      in: query
+      required: false
+      description: Количество записей на странице (от 1 до 100)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    OffsetParam:
+      name: offset
+      in: query
+      required: false
+      description: Смещение от начала списка
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+
+  schemas:
+    DocumentStatus:
+      type: string
+      enum: [draft, pending_signature, signed, rejected]
+      description: |
+        Статус жизненного цикла документа:
+        * `draft` — черновик, загружен в систему
+        * `pending_signature` — отправлен, ожидает подписи второй стороны
+        * `signed` — подписан всеми участниками
+        * `rejected` — отклонен контрагентом
+
+    CreateDocumentRequest:
+      type: object
+      required: [title, partner_inn, file_url]
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          description: Название документа
+          example: "Договор поставки №89"
+        partner_inn:
+          type: string
+          pattern: '^\d{10}(\d{2})?$'
+          description: ИНН контрагента (10 цифр для юрлиц, 12 для ИП)
+          example: "7707083893"
+        file_url:
+          type: string
+          format: uri
+          description: Ссылка на PDF-файл документа для загрузки
+          example: "https://example.com"
+
+    Document:
+      type: object
+      required: [id, title, status, partner_inn, created_at]
+      properties:
+        id:
+          type: string
+          example: "doc_01H9X8Y7Z6"
+        title:
+          type: string
+          example: "Договор оказания услуг №142"
+        status:
+          $ref: '#/components/schemas/DocumentStatus'
+        partner_inn:
+          type: string
+          example: "7707083893"
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-12-01T10:15:00Z"
+        signed_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Дата и время финального подписания (null, если еще не подписан)
+          example: "2026-12-01T14:20:00Z"
+
+    PaginationMeta:
+      type: object
+      required: [total, limit, offset]
+      properties:
+        total:
+          type: integer
+          example: 15
+        limit:
+          type: integer
+          example: 20
+        offset:
+          type: integer
+          example: 0
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, request_id]
+          properties:
+            code:
+              type: string
+              example: "ERR_VALIDATION_FAILED"
+            message:
+              type: string
+              example: "Поле partner_inn должно содержать 10 или 12 цифр"
+            request_id:
+              type: string
+              example: "req_9a8b7c6d5e4f"
+
+  responses:
+    BadRequestError:
+      description: Ошибка валидации параметров запроса
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnauthorizedError:
+      description: Неверный или отсутствующий API-ключ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: "ERR_INVALID_TOKEN"
+              message: "Передан недействительный или просроченный Bearer-токен"
+              request_id: "req_112233445566"
+    NotFoundError:
+      description: Документ не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: "ERR_NOT_FOUND"
+              message: "Документ с указанным ID не найден"
+              request_id: "req_665544332211"          

@@ -1,0 +1,9 @@
+{
+	"label": "Руководства и сценарии",
+	"position": 1,
+	"collapsed": false,
+	"link": {
+		"type": "generated-index",
+		"description": "Обзор платформы, архитектура и пошаговые пользовательские сценарии."
+	}
+}
