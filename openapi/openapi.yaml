@@ -1,51 +1,55 @@
 openapi: 3.0.3
 info:
-  title: DocFlow Management API
+  title: MaryP's Cheesecake API (MPC)
   version: 1.0.0
   description: |
-    REST API для автоматизации электронного документооборота и подписания документов с контрагентами.
+    REST API кондитерской студийных чизкейков **MaryP's Cheesecake**. 
+    Позволяет интегрировать витрину десертов на сайт или в мобильное приложение, оформлять предзаказы, отслеживать этапы выпечки и управлять отменами.
 
     ## API Quick Reference (Обзор эндпоинтов)
 
     | Метод | Эндпоинт | Назначение | Требуемый Scope |
     | :--- | :--- | :--- | :--- |
-    | `GET` | `/documents` | Получить список документов с пагинацией и фильтрацией | `documents:read` |
-    | `POST` | `/documents` | Загрузить новый документ (создание черновика) | `documents:write` |
-    | `GET` | `/documents/{document_id}` | Получить детальную информацию о документе | `documents:read` |
-    | `POST` | `/documents/{document_id}/sign` | Подписать документ электронной подписью | `documents:write` |
+    | `GET` | `/v1/cheesecakes` | Получить каталог чизкейков с фильтрацией по вкусу | `menu:read` |
+    | `GET` | `/v1/cheesecakes/{cheesecake_id}` | Получить состав, вес и наличие конкретного чизкейка | `menu:read` |
+    | `POST` | `/v1/orders` | Оформить новый заказ на чизкейк | `orders:write` |
+    | `GET` | `/v1/orders/{order_id}` | Проверить статус заказа и этап приготовления | `orders:read` |
+    | `POST` | `/v1/orders/{order_id}/cancel` | Отменить заказ (до передачи в цех выпечки) | `orders:write` |
 
 servers:
-  - url: https://example.com
-    description: Тестовая среда (Sandbox)
-  - url: https://example.com
-    description: Боевая среда (Production)
+  - url: https://mpc-api-server.onrender.com/
+    description: Облачная песочница (Sandbox / Render)
+  - url: http://127.0.0.1:8000
+    description: Локальный сервер разработки (Local
 
 security:
   - BearerAuth: []
 
 tags:
-  - name: Документы
-    description: Операции с электронными документами и их статусами
+  - name: Витрина (Menu)
+    description: Каталог чизкейков, вкусовые профили и наличие
+  - name: Заказы (Orders)
+    description: Оформление предзаказов, отслеживание этапов выпечки и отмена
 
 paths:
-  /documents:
+  /v1/cheesecakes:
     get:
-      tags: [Документы]
-      summary: Получить список документов
-      description: Возвращает постраничный список документов организации с возможностью фильтрации по статусу.
-      operationId: listDocuments
+      tags: [Витрина (Menu)]
+      summary: Получить каталог чизкейков
+      description: Возвращает список фирменных чизкейков с поддержкой пагинации и фильтрации по вкусовому профилю.
+      operationId: listCheesecakes
       parameters:
-        - $ref: '#/components/parameters/LimitParam'
-        - $ref: '#/components/parameters/OffsetParam'
-        - name: status
+        - name: flavor
           in: query
-          description: Фильтр по текущему статусу документа
+          description: Фильтр по вкусовому профилю десерта
           required: false
           schema:
-            $ref: '#/components/schemas/DocumentStatus'
+            $ref: '#/components/schemas/Flavor'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/OffsetParam'
       responses:
         '200':
-          description: Список документов успешно получен
+          description: Каталог чизкейков успешно получен
           content:
             application/json:
               schema:
@@ -55,21 +59,48 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/Document'
+                      $ref: '#/components/schemas/Cheesecake'
                   pagination:
                     $ref: '#/components/schemas/PaginationMeta'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
 
+  /v1/cheesecakes/{cheesecake_id}:
+    get:
+      tags: [Витрина (Menu)]
+      summary: Получить детали чизкейка
+      description: Возвращает подробное описание, вес, стоимость и статус наличия конкретного чизкейка.
+      operationId: getCheesecakeById
+      parameters:
+        - name: cheesecake_id
+          in: path
+          required: true
+          description: Уникальный идентификатор чизкейка
+          schema:
+            type: string
+            example: "cake_ny_classic"
+      responses:
+        '200':
+          description: Информация о чизкейке
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cheesecake'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /v1/orders:
     post:
-      tags: [Документы]
-      summary: Создать новый документ
-      description: Регистрирует новый документ в системе в статусе `draft` (черновик).
-      operationId: createDocument
+      tags: [Заказы (Orders)]
+      summary: Оформить заказ на чизкейк
+      description: Создает новый заказ в статусе `accepted` и резервирует десерт в графике кондитерского цеха.
+      operationId: createOrder
       parameters:
         - name: Idempotency-Key
           in: header
-          description: Уникальный UUID запроса для защиты от дублирования при сетевых сбоях
+          description: Уникальный UUID запроса для защиты от дублирования заказа при обрыве связи
           required: false
           schema:
             type: string
@@ -80,126 +111,110 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateDocumentRequest'
+              $ref: '#/components/schemas/CreateOrderRequest'
       responses:
         '201':
-          description: Документ успешно создан
+          description: Заказ успешно оформлен
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Document'
-        '400':
-          $ref: '#/components/responses/BadRequestError'
+                $ref: '#/components/schemas/Order'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
-
-  /documents/{document_id}:
-    get:
-      tags: [Документы]
-      summary: Получить документ по ID
-      description: Возвращает метаданные, текущий статус и участников подписания конкретного документа.
-      operationId: getDocumentById
-      parameters:
-        - $ref: '#/components/parameters/DocumentIdParam'
-      responses:
-        '200':
-          description: Информация о документе
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Document'
-              examples:
-                signed_doc:
-                  summary: Подписанный документ
-                  value:
-                    id: "doc_01H9X8Y7Z6"
-                    title: "Договор оказания услуг №142"
-                    status: "signed"
-                    partner_inn: "7707083893"
-                    created_at: "2026-12-01T10:15:00Z"
-                    signed_at: "2026-12-01T14:20:00Z"
-                pending_doc:
-                  summary: Ожидает подписи контрагента
-                  value:
-                    id: "doc_01H9X8Y7Z9"
-                    title: "Акт выполненных работ №18"
-                    status: "pending_signature"
-                    partner_inn: "7736207543"
-                    created_at: "2026-12-02T06:30:00Z"
-                    signed_at: null
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '404':
-          $ref: '#/components/responses/NotFoundError'
-
-  /documents/{document_id}/sign:
-    post:
-      tags: [Документы]
-      summary: Подписать документ
-      description: |
-        Подписывает документ со стороны вашей организации и переводит его в статус `signed` (если контрагент уже подписал) или `pending_signature`.
-      operationId: signDocument
-      parameters:
-        - $ref: '#/components/parameters/DocumentIdParam'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [certificate_thumbprint]
-              properties:
-                certificate_thumbprint:
-                  type: string
-                  description: Отпечаток сертификата электронной подписи (SHA-1)
-                  example: "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
-      responses:
-        '200':
-          description: Документ успешно подписан
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Document'
         '404':
           $ref: '#/components/responses/NotFoundError'
         '409':
-          description: Конфликт состояний — документ уже подписан или аннулирован
+          description: Выбранный чизкейк временно отсутствует в наличии
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
-                error:
-                  code: "ERR_DOCUMENT_ALREADY_SIGNED"
-                  message: "Невозможно подписать документ в статусе signed."
-                  request_id: "req_7f8e9d0c1b2a"
+                detail:
+                  code: "ERR_OUT_OF_STOCK"
+                  message: "Чизкейк «Черничный бархат» временно недоступен для заказа."
+
+  /v1/orders/{order_id}:
+    get:
+      tags: [Заказы (Orders)]
+      summary: Проверить статус заказа
+      description: |
+        Возвращает текущее состояние заказа. Для тестирования в песочнице доступны предзаполненные заказы:
+        * `ord_demo_new` — заказ в статусе `accepted` (доступен для отмены)
+        * `ord_demo_baking` — заказ в статусе `baking` (уже в духовке)
+      operationId: getOrderById
+      parameters:
+        - $ref: '#/components/parameters/OrderIdParam'
+      responses:
+        '200':
+          description: Данные о заказе
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /v1/orders/{order_id}/cancel:
+    post:
+      tags: [Заказы (Orders)]
+      summary: Отменить заказ
+      description: |
+        Отменяет заказ, если он еще находится в статусе `accepted`. 
+        Если кондитер уже приступил к выпечке (`baking` и далее), API вернет ошибку `409 Conflict`.
+      operationId: cancelOrder
+      parameters:
+        - $ref: '#/components/parameters/OrderIdParam'
+      responses:
+        '200':
+          description: Заказ успешно отменен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: Конфликт состояний — выпечка уже началась
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail:
+                  code: "ERR_BAKING_ALREADY_STARTED"
+                  message: "Невозможно отменить заказ в статусе 'baking': чизкейк уже передан в цех выпечки."
 
 components:
   securitySchemes:
     BearerAuth:
       type: http
       scheme: bearer
-      description: Персональный API-ключ в формате `Bearer df_test_...`
+      description: Тестовый API-ключ в формате `Bearer mpc_test_cheesecake_2026`
 
   parameters:
-    DocumentIdParam:
-      name: document_id
+    OrderIdParam:
+      name: order_id
       in: path
       required: true
-      description: Уникальный идентификатор документа
+      description: Идентификатор заказа (например, `ord_demo_new` или `ord_demo_baking`)
       schema:
         type: string
-        example: "doc_01H9X8Y7Z6"
+        example: "ord_demo_new"
     LimitParam:
       name: limit
       in: query
       required: false
-      description: Количество записей на странице (от 1 до 100)
+      description: Количество позиций на странице (от 1 до 50)
       schema:
         type: integer
         minimum: 1
-        maximum: 100
-        default: 20
+        maximum: 50
+        default: 10
     OffsetParam:
       name: offset
       in: query
@@ -211,61 +226,110 @@ components:
         default: 0
 
   schemas:
-    DocumentStatus:
+    Flavor:
       type: string
-      enum: [draft, pending_signature, signed, rejected]
+      enum: [classic, berry, chocolate, nutty]
       description: |
-        Статус жизненного цикла документа:
-        * `draft` — черновик, загружен в систему
-        * `pending_signature` — отправлен, ожидает подписи второй стороны
-        * `signed` — подписан всеми участниками
-        * `rejected` — отклонен контрагентом
+        Вкусовой профиль чизкейка:
+        * `classic` — классический сливочно-ванильный
+        * `berry` — ягодный
+        * `chocolate` — шоколадный / карамельный
+        * `nutty` — ореховый
 
-    CreateDocumentRequest:
-      type: object
-      required: [title, partner_inn, file_url]
-      properties:
-        title:
-          type: string
-          maxLength: 200
-          description: Название документа
-          example: "Договор поставки №89"
-        partner_inn:
-          type: string
-          pattern: '^\d{10}(\d{2})?$'
-          description: ИНН контрагента (10 цифр для юрлиц, 12 для ИП)
-          example: "7707083893"
-        file_url:
-          type: string
-          format: uri
-          description: Ссылка на PDF-файл документа для загрузки
-          example: "https://example.com"
+    OrderStatus:
+      type: string
+      enum: [accepted, baking, decorating, ready_for_pickup, canceled]
+      description: |
+        Этап жизненного цикла заказа:
+        * `accepted` — заказ принят в работу
+        * `baking` — чизкейк выпекается в цехе
+        * `decorating` — охлаждение и финальный декор
+        * `ready_for_pickup` — готов к выдаче или передаче курьеру
+        * `canceled` — заказ отменен
 
-    Document:
+    Cheesecake:
       type: object
-      required: [id, title, status, partner_inn, created_at]
+      required: [id, name, flavor, weight_grams, price_rub, description, in_stock]
       properties:
         id:
           type: string
-          example: "doc_01H9X8Y7Z6"
-        title:
+          example: "cake_ny_classic"
+        name:
           type: string
-          example: "Договор оказания услуг №142"
+          example: "Классический Нью-Йорк"
+        flavor:
+          $ref: '#/components/schemas/Flavor'
+        weight_grams:
+          type: integer
+          example: 1400
+        price_rub:
+          type: integer
+          example: 3200
+        description:
+          type: string
+          example: "Эталонный сливочный чизкейк на рассыпчатой песочной основе с натуральной бурбонской ванилью."
+        in_stock:
+          type: boolean
+          example: true
+
+    CreateOrderRequest:
+      type: object
+      required: [cheesecake_id, customer_name, customer_phone]
+      properties:
+        cheesecake_id:
+          type: string
+          description: ID чизкейка из каталога
+          example: "cake_pistachio_raspberry"
+        customer_name:
+          type: string
+          minLength: 2
+          maxLength: 100
+          description: Имя получателя
+          example: "Анна Смирнова"
+        customer_phone:
+          type: string
+          pattern: '^\+7\d{10}$'
+          description: Контактный телефон в формате +7XXXXXXXXXX
+          example: "+79991234567"
+        delivery_comment:
+          type: string
+          maxLength: 250
+          nullable: true
+          description: Пожелания к заказу или текст для открытки
+          example: "Написать на открытке: С днем рождения!"
+
+    Order:
+      type: object
+      required: [id, cheesecake_id, cheesecake_name, status, total_rub, customer_name, customer_phone, created_at]
+      properties:
+        id:
+          type: string
+          example: "ord_8f7e6d5c"
+        cheesecake_id:
+          type: string
+          example: "cake_pistachio_raspberry"
+        cheesecake_name:
+          type: string
+          example: "Фисташка — Малина"
         status:
-          $ref: '#/components/schemas/DocumentStatus'
-        partner_inn:
+          $ref: '#/components/schemas/OrderStatus'
+        total_rub:
+          type: integer
+          example: 3900
+        customer_name:
           type: string
-          example: "7707083893"
+          example: "Анна Смирнова"
+        customer_phone:
+          type: string
+          example: "+79991234567"
+        delivery_comment:
+          type: string
+          nullable: true
+          example: "Написать на открытке: С днем рождения!"
         created_at:
           type: string
           format: date-time
-          example: "2026-12-01T10:15:00Z"
-        signed_at:
-          type: string
-          format: date-time
-          nullable: true
-          description: Дата и время финального подписания (null, если еще не подписан)
-          example: "2026-12-01T14:20:00Z"
+          example: "2026-12-08T10:30:00Z"
 
     PaginationMeta:
       type: object
@@ -273,58 +337,39 @@ components:
       properties:
         total:
           type: integer
-          example: 15
+          example: 4
         limit:
           type: integer
-          example: 20
+          example: 10
         offset:
           type: integer
           example: 0
 
     ErrorResponse:
       type: object
-      required: [error]
+      required: [detail]
       properties:
-        error:
+        detail:
           type: object
-          required: [code, message, request_id]
+          required: [code, message]
           properties:
             code:
               type: string
-              example: "ERR_VALIDATION_FAILED"
+              example: "ERR_INVALID_TOKEN"
             message:
               type: string
-              example: "Поле partner_inn должно содержать 10 или 12 цифр"
-            request_id:
-              type: string
-              example: "req_9a8b7c6d5e4f"
+              example: "Неверный или отсутствующий API-ключ."
 
   responses:
-    BadRequestError:
-      description: Ошибка валидации параметров запроса
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
     UnauthorizedError:
-      description: Неверный или отсутствующий API-ключ
+      description: Неверный или отсутствующий Bearer-токен
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
-          example:
-            error:
-              code: "ERR_INVALID_TOKEN"
-              message: "Передан недействительный или просроченный Bearer-токен"
-              request_id: "req_112233445566"
     NotFoundError:
-      description: Документ не найден
+      description: Запрашиваемый чизкейк или заказ не найден
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
-          example:
-            error:
-              code: "ERR_NOT_FOUND"
-              message: "Документ с указанным ID не найден"
-              request_id: "req_665544332211"          

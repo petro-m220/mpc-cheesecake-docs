@@ -1,0 +1,1 @@
+{"parameters":[{"name":"Idempotency-Key","in":"header","description":"Уникальный UUID запроса для защиты от дублирования заказа при обрыве связи","required":false,"schema":{"type":"string","format":"uuid","example":"550e8400-e29b-41d4-a716-446655440000"}}]}

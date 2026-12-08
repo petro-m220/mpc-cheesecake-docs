@@ -1,0 +1,1 @@
+{"parameters":[{"name":"cheesecake_id","in":"path","required":true,"description":"Уникальный идентификатор чизкейка","schema":{"type":"string","example":"cake_ny_classic"}}]}

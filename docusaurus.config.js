@@ -8,7 +8,7 @@ import { themes as prismThemes } from 'prism-react-renderer';
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
-  title: 'Документация API',
+  title: "MaryP's Cheesecake API (MPC)",
   tagline: 'Тестовая документация API для отработки',
   favicon: 'img/parchemin.ico',
 
@@ -103,7 +103,7 @@ const config = {
         respectPrefersColorScheme: true,
       },
       navbar: {
-        title: 'Document Management API',
+        title: "MaryP's Cheesecake API (MPC)",
         logo: {
           alt: 'My Site Logo',
           src: 'img/document-folder-svgrepo-com.svg',
@@ -136,12 +136,12 @@ const config = {
                 to: '/docs/guides/intro',
               },
               {
-                label: 'Подписание с партнером',
-                to: '/docs/guides/partner-signing',
+                label: 'Жизненный цикл заказа',
+                to: '/docs/guides/order-lifecycle',
               },
               {
                 label: 'Справочник API',
-                to: '/docs/api/docflow-management-api',
+                to: '/docs/api/maryps-cheesecake-api-mpc',
               },
             ],
           },

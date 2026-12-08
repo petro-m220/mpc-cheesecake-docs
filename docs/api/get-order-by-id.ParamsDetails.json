@@ -1,0 +1,1 @@
+{"parameters":[{"name":"order_id","in":"path","required":true,"description":"Идентификатор заказа (например, `ord_demo_new` или `ord_demo_baking`)","schema":{"type":"string","example":"ord_demo_new"}}]}
