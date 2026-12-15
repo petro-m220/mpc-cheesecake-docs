@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkdocument_management_api||=[]).push([[1822],{96170(e){e.exports=JSON.parse('{"metadata":{"permalink":"/mpc-cheesecake-docs/blog","page":1,"postsPerPage":10,"totalPages":1,"totalCount":4,"blogDescription":"Blog","blogTitle":"Blog"}}')}}]);
