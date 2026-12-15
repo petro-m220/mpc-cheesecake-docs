@@ -10,7 +10,7 @@ import { themes as prismThemes } from 'prism-react-renderer';
 const config = {
   title: "MaryP's Cheesecake API (MPC)",
   tagline: 'Тестовая документация API для отработки',
-  favicon: 'img/parchemin.ico',
+  favicon: 'img/cheesecake-logo.svg',
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
   // future: {
@@ -103,7 +103,7 @@ const config = {
         title: "MaryP's Cheesecake API (MPC)",
         logo: {
           alt: 'My Site Logo',
-          src: 'img/document-folder-svgrepo-com.svg',
+          src: 'img/cheesecake-logo.svg',
         },
         items: [
           {
