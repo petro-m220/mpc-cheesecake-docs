@@ -75,4 +75,5 @@ curl -X GET "https://onrender.com" \
 ## Что дальше?
 * Изучите правила работы с токенами в разделе [Аутентификация](/docs/guides/authentication).
 * Пройдите сквозной сценарий создания и отмены заказа в руководстве [Оформление и жизненный цикл заказа](/docs/guides/order-lifecycle).
+* Протестируйте API без написания кода с помощью [руководства по Postman](./postman-testing.md).
 * Протестируйте все методы в интерактивном справочнике [API Reference](/docs/api/maryps-cheesecake-api-mpc).

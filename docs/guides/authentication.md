@@ -64,3 +64,9 @@ print(response.status_code, response.json())
   }
 }
 ```
+
+## Связанные разделы
+
+* [Введение и быстрый старт](./intro.md)
+* [Тестирование в Postman](./postman-testing.md)
+* [Оформление и жизненный цикл заказа](./order-lifecycle.md)
